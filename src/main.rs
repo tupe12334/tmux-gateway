@@ -1,6 +1,8 @@
+use clap::Parser;
 use std::env;
 use std::time::Duration;
 use tmux_gateway::api::middleware;
+use tmux_gateway::config::Config;
 use tmux_gateway::{cors, export_schemas, port_table, preflight, transports};
 use tokio::sync::watch;
 use tracing::info;
@@ -12,12 +14,11 @@ async fn main() -> anyhow::Result<()> {
 
     init_tracing();
 
+    let settings = Config::parse();
+
     let config = preflight::run().await;
 
-    if env::var("EXPORT_SCHEMAS")
-        .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
-        .unwrap_or(false)
-    {
+    if settings.export_schemas {
         export_schemas::export_all();
     }
 
@@ -26,10 +27,7 @@ async fn main() -> anyhow::Result<()> {
     let http_socket = config.http_socket;
     let grpc_socket = config.grpc_socket;
 
-    let shutdown_timeout = env::var("SHUTDOWN_TIMEOUT_SECS")
-        .ok()
-        .and_then(|v| v.parse::<u64>().ok())
-        .unwrap_or(30);
+    let shutdown_timeout = settings.shutdown_timeout_secs;
 
     let swagger_url = format!("http://localhost:{http_port}/swagger-ui");
     let graphql_url = format!("http://localhost:{http_port}/graphql");
@@ -65,24 +63,12 @@ async fn main() -> anyhow::Result<()> {
         "Effective configuration"
     );
 
-    let max_body_bytes = env::var("MAX_REQUEST_BODY_BYTES")
-        .ok()
-        .and_then(|v| v.parse::<usize>().ok())
-        .unwrap_or(1_048_576); // 1 MB default
+    let max_body_bytes = settings.max_request_body_bytes;
 
     // ── Rate limiting ──────────────────────────────────────────
-    let base_rps: u32 = env::var("RATE_LIMIT_RPS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(100);
-    let read_rps: u32 = env::var("RATE_LIMIT_READ_RPS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(base_rps);
-    let write_rps: u32 = env::var("RATE_LIMIT_WRITE_RPS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(base_rps);
+    let base_rps = settings.rate_limit_rps;
+    let read_rps = settings.rate_limit_read_rps.unwrap_or(base_rps).get();
+    let write_rps = settings.rate_limit_write_rps.unwrap_or(base_rps).get();
 
     let read_rate_limit = middleware::RateLimitState::new(read_rps);
     let write_rate_limit = middleware::RateLimitState::new(write_rps);
