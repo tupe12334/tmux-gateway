@@ -67,6 +67,7 @@
     "newtypes",
     "nosess",
     "nowin",
-    "schemars"
+    "schemars",
+    "boolish"
   ]
 }
