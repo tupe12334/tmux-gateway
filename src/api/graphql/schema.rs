@@ -555,23 +555,13 @@ impl SubscriptionRoot {
 }
 
 pub fn build_schema() -> AppSchema {
-    let max_depth = std::env::var("GRAPHQL_MAX_DEPTH")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(15);
-    let max_complexity = std::env::var("GRAPHQL_MAX_COMPLEXITY")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(500);
-    let introspection = std::env::var("GRAPHQL_INTROSPECTION")
-        .map(|v| v != "false")
-        .unwrap_or(true);
+    let cfg = crate::config::GraphqlConfig::from_env();
 
     let mut builder = Schema::build(QueryRoot, MutationRoot, SubscriptionRoot)
-        .limit_depth(max_depth)
-        .limit_complexity(max_complexity);
+        .limit_depth(cfg.graphql_max_depth)
+        .limit_complexity(cfg.graphql_max_complexity);
 
-    if !introspection {
+    if !cfg.graphql_introspection {
         builder = builder.disable_introspection();
     }
 
