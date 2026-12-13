@@ -33,7 +33,7 @@ jobs:
       - name: Check per-file line limits
         uses: tupe12334/linecheck@v1.2.2
         with:
-          version: 1.2.2
+          version: 1.2.1
 
   clippy:
     runs-on: ubuntu-latest
