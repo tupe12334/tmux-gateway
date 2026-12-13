@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/tupe12334/linecheck/main/schema/linecheck.schema.json
+
+# Per-file line limits, enforced in CI by the `linecheck` job.
+# Day one: warn at 200 lines (the --default preset). The Rust error limit is
+# a ratchet set just above today's largest file (validation.rs, 1203 lines),
+# so CI stays green now but no file can grow past it. Lower it as files split.
+rules:
+  - pattern: "**/*.rs"
+    warn: 200
+    warn_message: "Getting long; consider splitting by responsibility"
+    error: 1250
+    error_message: "Over the ratchet limit; split this file before merging"
+
+exclude:
+  - "target/**"
+  - "node_modules/**"
+  - "Cargo.lock"
+  - "pnpm-lock.yaml"
+  - "schemas/**"
+  - ".centy/**"
+  - ".claude/**"
